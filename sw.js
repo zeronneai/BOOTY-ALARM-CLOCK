@@ -1,9 +1,7 @@
-// Booty Alarm Clock — Service Worker v4
-// Handles: offline cache, icon proxy, alarm scheduling, push notifications
+// Booty Alarm Clock — Service Worker v5
+// Handles: offline cache, alarm scheduling, push notifications
 
-const CACHE_NAME = 'booty-alarm-v4';
-const ICON_BASE  = 'https://res.cloudinary.com/dsprn0ew4/image/upload';
-const ICON_PUB   = 'v1775761992/WhatsApp_Image_2026-04-09_at_1.09.51_PM_enqynv.jpg';
+const CACHE_NAME = 'booty-alarm-v5';
 const APP_SHELL  = ['/', '/index.html', '/manifest.json'];
 
 // ── In-memory alarm schedule (rebuilt from page on every SW activation) ──
@@ -37,30 +35,12 @@ self.addEventListener('activate', event => {
 });
 
 // ══════════════════════════════════════════════════════
-// FETCH — cache strategy + icon proxy
+// FETCH — cache strategy
 // ══════════════════════════════════════════════════════
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET') return;
   if (url.protocol === 'chrome-extension:') return;
-
-  // Icon proxy: serve /icons/icon-NNN.png and /apple-touch-icon*.png from Cloudinary
-  const iconMatch = url.pathname.match(/^\/icons\/icon-(\d+)\.png$/) ||
-                    url.pathname.match(/^\/apple-touch-icon(-precomposed)?\.png$/);
-  if (iconMatch) {
-    const size = (url.pathname.match(/icon-(\d+)/) || [])[1] || '180';
-    const cloudUrl = `${ICON_BASE}/w_${size},h_${size},c_fill,f_png/${ICON_PUB}`;
-    event.respondWith(
-      caches.match(event.request).then(cached => {
-        if (cached) return cached;
-        return fetch(cloudUrl).then(r => {
-          if (r.ok) caches.open(CACHE_NAME).then(c => c.put(event.request, r.clone()));
-          return r;
-        }).catch(() => caches.match(event.request));
-      })
-    );
-    return;
-  }
 
   // CDN (MediaPipe, Fonts, Cloudinary audio) — network-first
   if (url.hostname !== self.location.hostname) {
